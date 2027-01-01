@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Registration System</title>
+  <style>
+    :root {
+      --bg: #efe5d0;
+      --surface: #fcf8ef;
+      --surface-soft: #f3ead7;
+      --text: #2e241b;
+      --muted: #6c5d4c;
+      --border: #d5c6ab;
+      --primary: #7a3e2e;
+      --primary-hover: #5e2e21;
+      --badge-bg: #efe3d0;
+      --success-bg: #e5efe4;
+      --success: #2c5e34;
+      --danger-bg: #f6e4e1;
+      --danger: #8f2a1f;
+      --warn-bg: #f7ecd6;
+      --warn: #8a5612;
+      --radius: 10px;
+      --shadow: 0 4px 16px rgba(58, 40, 20, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse at center, rgba(252, 248, 239, 0.55) 0%, rgba(196, 173, 134, 0.42) 100%),
+        radial-gradient(circle at 14% 18%, rgba(168, 133, 86, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 86% 82%, rgba(145, 108, 66, 0.16) 0%, transparent 48%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23grain)' opacity='0.09'/%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      background: rgba(252, 248, 239, 0.94);
+      backdrop-filter: blur(4px);
+      border-bottom: 2px double var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(58, 40, 20, 0.06);
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 28px auto 60px;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      background: none;
+      border: none;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input, select, textarea {
+      font: inherit;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(122, 62, 46, 0.25);
+      border-color: var(--primary);
+    }
+    .toolbar input[type="search"] { flex: 1; min-width: 220px; }
+
+    button, .btn-link {
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--surface-soft); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #d9b8b2; }
+    .btn-danger:hover { background: #eed5d0; }
+    .btn-sm { padding: 6px 11px; font-size: 0.83rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      line-height: 1.3;
+    }
+    .meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .card-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--primary);
+      text-transform: capitalize;
+    }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+    .empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.92rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+      z-index: 60;
+      max-width: 360px;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.ok { background: var(--success); color: #fff; }
+    .toast.err { background: var(--danger); color: #fff; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 26, 16, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 18px 48px rgba(15, 22, 44, 0.24);
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.25rem; }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .form-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .form-error.show { display: block; }
+    .user-pill {
+      font-size: 0.88rem;
+      color: var(--muted);
+      padding: 6px 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .reg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .reg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="/">
+        <span class="brand-dot"></span>
+        Event Registration System
+      </a>
+      <div class="nav-actions">
+        <a class="btn-link btn-outline btn-sm" href="/api/" target="_blank">API Root</a>
+        <a class="btn-link btn-outline btn-sm" href="/admin/" target="_blank">Admin Panel</a>
+        <span id="user-pill" class="user-pill hidden"></span>
+        <button id="btn-login" class="btn-outline btn-sm">Log in</button>
+        <button id="btn-signup" class="btn-primary btn-sm">Sign up</button>
+        <button id="btn-logout" class="btn-outline btn-sm hidden">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab active" data-tab="events">Browse Events</button>
+      <button class="tab" data-tab="registrations">My Registrations</button>
+    </div>
+
+    <section id="panel-events">
+      <div class="toolbar">
+        <input id="filter-search" type="search" placeholder="Search events by title, description, or location..." />
+        <select id="filter-category">
+          <option value="">All categories</option>
+          {% for value, label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.9rem;color:var(--muted);">
+          <input id="filter-available" type="checkbox" /> Spots available
+        </label>
+        <button id="btn-refresh-events" class="btn-outline btn-sm">Refresh</button>
+      </div>
+      <div id="events-grid" class="grid"></div>
+    </section>
+
+    <section id="panel-registrations" class="hidden">
+      <div class="toolbar">
+        <select id="filter-reg-status">
+          <option value="">All statuses</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <button id="btn-refresh-regs" class="btn-outline btn-sm">Refresh</button>
+      </div>
+      <div id="registrations-list" class="reg-list"></div>
+    </section>
+  </main>
+
+  <!-- Event Detail & Registration Modal -->
+  <div id="event-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <span id="modal-category" class="badge"></span>
+          <h2 id="modal-title" style="margin-top:6px;"></h2>
+        </div>
+        <button class="close-btn" data-close="event-modal">&times;</button>
+      </div>
+      <div id="modal-meta" class="meta" style="margin-bottom:12px;"></div>
+      <p id="modal-desc" style="margin:0 0 16px;font-size:0.95rem;"></p>
+      <div id="modal-status-box" style="margin-bottom:16px;"></div>
+
+      <form id="register-form" class="hidden">
+        <h3 style="margin:0 0 10px;font-size:1rem;">Registration Form</h3>
+        <div id="reg-form-error" class="form-error"></div>
+        <div class="field">
+          <label for="reg-name">Full name</label>
+          <input id="reg-name" type="text" required />
+        </div>
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input id="reg-email" type="email" required />
+        </div>
+        <div class="field">
+          <label for="reg-phone">Phone (optional)</label>
+          <input id="reg-phone" type="text" placeholder="+91 ..." />
+        </div>
+        <div class="field">
+          <label for="reg-notes">Notes (optional)</label>
+          <textarea id="reg-notes" rows="2" placeholder="Dietary preferences, questions, etc."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-outline" data-close="event-modal">Close</button>
+          <button type="submit" class="btn-primary">Confirm Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="auth-title">Log in</h2>
+        <button class="close-btn" data-close="auth-modal">&times;</button>
+      </div>
+      <form id="auth-form">
+        <div id="auth-error" class="form-error"></div>
+        <div class="field">
+          <label for="auth-username">Username</label>
+          <input id="auth-username" type="text" required autocomplete="username" />
+        </div>
+        <div id="signup-fields" class="hidden">
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" autocomplete="email" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label for="auth-first">First name</label>
+              <input id="auth-first" type="text" />
+            </div>
+            <div class="field">
+              <label for="auth-last">Last name</label>
+              <input id="auth-last" type="text" />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" required autocomplete="current-password" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+          <button type="button" id="auth-switch" class="btn-outline btn-sm"></button>
+          <button type="submit" id="auth-submit" class="btn-primary"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      token: localStorage.getItem('event_reg_token') || null,
+      user: null,
+      authMode: 'login',
+      activeEvent: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, type = 'ok') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement('div');
+      div.textContent = value ?? '';
+      return div.innerHTML;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return 'TBD';
+      return new Date(iso).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+    }
+
+    function parseError(data) {
+      if (!data) return 'Something went wrong.';
+      if (typeof data === 'string') return data;
+      if (data.detail) return data.detail;
+      return Object.entries(data)
+        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' ') : v}`)
+        .join(' | ');
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (state.token) {
+        headers['Authorization'] = `Token ${state.token}`;
+      }
+      const res = await fetch(url, { ...options, headers });
+      let data = null;
+      const text = await res.text();
+      if (text) {
+        try { data = JSON.parse(text); } catch { data = { detail: text }; }
+      }
+      if (!res.ok) {
+        const err = new Error(parseError(data));
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function updateAuthUI() {
+      const loggedIn = Boolean(state.user);
+      $('user-pill').classList.toggle('hidden', !loggedIn);
+      $('btn-logout').classList.toggle('hidden', !loggedIn);
+      $('btn-login').classList.toggle('hidden', loggedIn);
+      $('btn-signup').classList.toggle('hidden', loggedIn);
+      if (loggedIn) {
+        const role = state.user.is_staff ? ' (Organizer)' : '';
+        $('user-pill').textContent = `${state.user.username}${role}`;
+      }
+    }
+
+    async function loadMe() {
+      if (!state.token) {
+        state.user = null;
+        updateAuthUI();
+        return;
+      }
+      try {
+        state.user = await apiFetch('/api/auth/me/');
+      } catch {
+        state.token = null;
+        state.user = null;
+        localStorage.removeItem('event_reg_token');
+      }
+      updateAuthUI();
+    }
+
+    async function loadEvents() {
+      const grid = $('events-grid');
+      const params = new URLSearchParams();
+      const search = $('filter-search').value.trim();
+      const category = $('filter-category').value;
+      const available = $('filter-available').checked;
+      if (search) params.set('search', search);
+      if (category) params.set('category', category);
+      if (available) params.set('available', 'true');
+
+      grid.innerHTML = '<div class="empty">Loading events...</div>';
+      try {
+        const data = await apiFetch(`/api/events/?${params.toString()}`);
+        const events = data.results || data;
+        if (!events.length) {
+          grid.innerHTML = '<div class="empty">No events matched your filters.</div>';
+          return;
+        }
+        grid.innerHTML = events.map((ev) => {
+          const spotBadge = ev.is_full
+            ? '<span class="badge badge-danger">Full</span>'
+            : `<span class="badge badge-success">${ev.available_spots} left</span>`;
+          const regBadge = ev.user_registration_status === 'confirmed'
+            ? '<span class="badge badge-success">Registered</span>'
+            : ev.user_registration_status === 'cancelled'
+              ? '<span class="badge badge-warn">Cancelled</span>'
+              : '';
+          return `
+            <article class="card">
+              <div class="card-top">
+                <span class="badge">${escapeHtml(ev.category_display)}</span>
+                <div style="display:flex;gap:6px;">${regBadge}${spotBadge}</div>
+              </div>
+              <h3>${escapeHtml(ev.title)}</h3>
+              <div class="meta">
+                <span>${escapeHtml(fmtDate(ev.start_time))}</span>
+                <span>${escapeHtml(ev.location)}</span>
+                <span>${ev.confirmed_count} / ${ev.capacity} registered</span>
+              </div>
+              <div class="card-footer">
+                <span style="font-size:0.83rem;color:var(--muted);">By ${escapeHtml(ev.organizer_name)}</span>
+                <button class="btn-primary btn-sm" onclick="openEvent(${ev.id})">View details</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="empty">Failed to load events: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function openEvent(id) {
+      $('reg-form-error').classList.remove('show');
+      $('register-form').classList.add('hidden');
+      $('modal-status-box').innerHTML = '';
+      $('event-modal').classList.add('open');
+      $('modal-title').textContent = 'Loading...';
+
+      try {
+        const ev = await apiFetch(`/api/events/${id}/`);
+        state.activeEvent = ev;
+        $('modal-category').textContent = ev.category_display;
+        $('modal-title').textContent = ev.title;
+        $('modal-desc').textContent = ev.description;
+        $('modal-meta').innerHTML = `
+          <span><strong>When:</strong> ${escapeHtml(fmtDate(ev.start_time))} &ndash; ${escapeHtml(fmtDate(ev.end_time))}</span>
+          <span><strong>Where:</strong> ${escapeHtml(ev.location)}</span>
+          <span><strong>Capacity:</strong> ${ev.confirmed_count} / ${ev.capacity} registered (${ev.available_spots} spots left)</span>
+          ${ev.registration_deadline ? `<span><strong>Register by:</strong> ${escapeHtml(fmtDate(ev.registration_deadline))}</span>` : ''}
+        `;
+
+        const userReg = ev.user_registration;
+        if (userReg && userReg.status === 'confirmed') {
+          $('modal-status-box').innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:8px;background:var(--success-bg);color:var(--success);">
+              <span><strong>You're registered</strong> (${escapeHtml(userReg.full_name)})</span>
+              <button class="btn-danger btn-sm" onclick="cancelRegistration(${userReg.id}, true)">Cancel</button>
+            </div>
+          `;
+        } else if (!ev.is_registration_open) {
+          const reason = ev.is_full ? 'This event is currently full.' : 'Registration is closed for this event.';
+          $('modal-status-box').innerHTML = `
+            <div style="padding:12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-weight:500;">${reason}</div>
+          `;
+        } else if (!state.user) {
+          $('modal-status-box').innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:8px;background:var(--badge-bg);border:1px solid var(--border);color:var(--text);">
+              <span>Log in or sign up to register for this event.</span>
+              <button class="btn-primary btn-sm" onclick="closeModal('event-modal'); openAuth('login');">Log in</button>
+            </div>
+          `;
+        } else {
+          $('reg-name').value = (userReg && userReg.full_name) || `${state.user.first_name} ${state.user.last_name}`.trim() || state.user.username;
+          $('reg-email').value = (userReg && userReg.email) || state.user.email || '';
+          $('reg-phone').value = (userReg && userReg.phone) || '';
+          $('reg-notes').value = (userReg && userReg.notes) || '';
+          if (userReg && userReg.status === 'cancelled') {
+            $('modal-status-box').innerHTML = `
+              <div style="padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:0.88rem;">
+                You previously cancelled this registration. Submit the form below to re-register.
+              </div>
+            `;
+          }
+          $('register-form').classList.remove('hidden');
+        }
+      } catch (err) {
+        $('modal-title').textContent = 'Error';
+        $('modal-desc').textContent = err.message;
+      }
+    }
+
+    async function loadRegistrations() {
+      const list = $('registrations-list');
+      if (!state.user) {
+        list.innerHTML = `
+          <div class="empty">
+            <p style="margin-top:0;">Please log in to view and manage your event registrations.</p>
+            <button class="btn-primary btn-sm" onclick="openAuth('login')">Log in</button>
+          </div>
+        `;
+        return;
+      }
+      const status = $('filter-reg-status').value;
+      const params = status ? `?status=${encodeURIComponent(status)}` : '';
+      list.innerHTML = '<div class="empty">Loading your registrations...</div>';
+      try {
+        const data = await apiFetch(`/api/registrations/${params}`);
+        const regs = data.results || data;
+        if (!regs.length) {
+          list.innerHTML = '<div class="empty">No registrations found yet.</div>';
+          return;
+        }
+        list.innerHTML = regs.map((reg) => {
+          const isConfirmed = reg.status === 'confirmed';
+          return `
+            <div class="reg-card">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                  <strong>${escapeHtml(reg.event.title)}</strong>
+                  <span class="badge ${isConfirmed ? 'badge-success' : 'badge-warn'}">${escapeHtml(reg.status_display)}</span>
+                </div>
+                <div class="meta">
+                  <span>${escapeHtml(fmtDate(reg.event.start_time))} &bull; ${escapeHtml(reg.event.location)}</span>
+                  <span>Attendee: ${escapeHtml(reg.full_name)} (${escapeHtml(reg.email)})</span>
+                  <span>Registered: ${escapeHtml(fmtDate(reg.registered_at))}${reg.cancelled_at ? ` &bull; Cancelled: ${escapeHtml(fmtDate(reg.cancelled_at))}` : ''}</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="openEvent(${reg.event.id})">Event details</button>
+                ${isConfirmed ? `<button class="btn-danger btn-sm" onclick="cancelRegistration(${reg.id}, false)">Cancel</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<div class="empty">Failed to load registrations: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function cancelRegistration(regId, fromModal) {
+      if (!confirm('Are you sure you want to cancel this registration?')) return;
+      try {
+        await apiFetch(`/api/registrations/${regId}/cancel/`, { method: 'POST' });
+        showToast('Registration cancelled.');
+        if (fromModal && state.activeEvent) {
+          await openEvent(state.activeEvent.id);
+        }
+        loadEvents();
+        loadRegistrations();
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    }
+
+    function openAuth(mode) {
+      state.authMode = mode;
+      const isSignup = mode === 'signup';
+      $('auth-title').textContent = isSignup ? 'Create an account' : 'Log in';
+      $('auth-submit').textContent = isSignup ? 'Sign up' : 'Log in';
+      $('auth-switch').textContent = isSignup ? 'Already have an account?' : 'Need an account?';
+      $('signup-fields').classList.toggle('hidden', !isSignup);
+      $('auth-email').required = isSignup;
+      $('auth-error').classList.remove('show');
+      $('auth-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      $(id).classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.tab;
+        $('panel-events').classList.toggle('hidden', target !== 'events');
+        $('panel-registrations').classList.toggle('hidden', target !== 'registrations');
+        if (target === 'registrations') loadRegistrations();
+      });
+    });
+
+    $('btn-login').addEventListener('click', () => openAuth('login'));
+    $('btn-signup').addEventListener('click', () => openAuth('signup'));
+    $('auth-switch').addEventListener('click', () => openAuth(state.authMode === 'login' ? 'signup' : 'login'));
+    $('btn-logout').addEventListener('click', async () => {
+      try { await apiFetch('/api/auth/logout/', { method: 'POST' }); } catch {}
+      state.token = null;
+      state.user = null;
+      localStorage.removeItem('event_reg_token');
+      updateAuthUI();
+      showToast('Logged out.');
+      loadEvents();
+      loadRegistrations();
+    });
+
+    $('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('auth-error').classList.remove('show');
+      const isSignup = state.authMode === 'signup';
+      const payload = {
+        username: $('auth-username').value.trim(),
+        password: $('auth-password').value,
+      };
+      if (isSignup) {
+        payload.email = $('auth-email').value.trim();
+        payload.first_name = $('auth-first').value.trim();
+        payload.last_name = $('auth-last').value.trim();
+      }
+      try {
+        const res = await apiFetch(isSignup ? '/api/auth/register/' : '/api/auth/login/', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        localStorage.setItem('event_reg_token', res.token);
+        updateAuthUI();
+        closeModal('auth-modal');
+        $('auth-form').reset();
+        showToast(isSignup ? 'Account created and signed in.' : 'Welcome back!');
+        loadEvents();
+        loadRegistrations();
+      } catch (err) {
+        $('auth-error').textContent = err.message;
+        $('auth-error').classList.add('show');
+      }
+    });
+
+    $('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.activeEvent) return;
+      $('reg-form-error').classList.remove('show');
+      try {
+        await apiFetch(`/api/events/${state.activeEvent.id}/register/`, {
+          method: 'POST',
+          body: JSON.stringify({
+            full_name: $('reg-name').value.trim(),
+            email: $('reg-email').value.trim(),
+            phone: $('reg-phone').value.trim(),
+            notes: $('reg-notes').value.trim(),
+          }),
+        });
+        showToast('Registration confirmed!');
+        await openEvent(state.activeEvent.id);
+        loadEvents();
+        loadRegistrations();
+      } catch (err) {
+        $('reg-form-error').textContent = err.message;
+        $('reg-form-error').classList.add('show');
+      }
+    });
+
+    let searchTimer;
+    $('filter-search').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadEvents, 250);
+    });
+    $('filter-category').addEventListener('change', loadEvents);
+    $('filter-available').addEventListener('change', loadEvents);
+    $('btn-refresh-events').addEventListener('click', loadEvents);
+    $('filter-reg-status').addEventListener('change', loadRegistrations);
+    $('btn-refresh-regs').addEventListener('click', loadRegistrations);
+
+    (async () => {
+      await loadMe();
+      await loadEvents();
+    })();
+  </script>
+</body>
+</html>

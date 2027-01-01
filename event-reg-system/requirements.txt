@@ -1,0 +1,4 @@
+django==6.1.4
+djangorestframework==3.18.3
+# Optional: uncomment when using PostgreSQL
+# psycopg[binary]>=3.2
